@@ -52,6 +52,18 @@ public sealed class DisplayModeOption : ObservableObject
     public void RefreshLocalization() => OnPropertyChanged(nameof(DisplayName));
 }
 
+public sealed class ClockUnitOption
+{
+    public ClockDisplayUnit Unit { get; }
+    public string DisplayName { get; }
+
+    public ClockUnitOption(ClockDisplayUnit unit, string displayName)
+    {
+        Unit = unit;
+        DisplayName = displayName;
+    }
+}
+
 /// <summary>
 /// Một lớp (Layer) trên bảng thiết kế Canvas kiểu RTSS Overlay Editor.
 /// Hỗ trợ 3 loại lớp: Metric (Thông số / Đồ thị / Huy hiệu GPU), StaticText (Nhãn chữ tự do), BackdropBox (Khối nền/khung Pill).
@@ -73,6 +85,7 @@ public sealed class OverlayLayerViewModel : ObservableObject
     private bool _useGlobalStyle = true;
     private string _customLabel = string.Empty;
     private LayerDisplayMode _displayMode = LayerDisplayMode.LabelAndValue;
+    private ClockDisplayUnit _clockUnit = ClockDisplayUnit.MHz;
     private MetricHeaderStyle _headerStyle = MetricHeaderStyle.Text;
     private string _customSymbolName = string.Empty;
     private string _labelColorHex = string.Empty;
@@ -112,6 +125,7 @@ public sealed class OverlayLayerViewModel : ObservableObject
     public bool IsBackdropBoxLayer => Kind == OverlayLayerKind.BackdropBox;
     public bool IsGraphMetric => IsMetricLayer && Metric!.IsGraphMetric;
     public bool IsGpuBadgesMetric => IsMetricLayer && Metric!.IsGpuBadgesMetric;
+    public bool IsClockMetric => IsMetricLayer && Metric!.IsClockMetric;
     public bool IsStandardMetric => IsMetricLayer && !Metric!.IsGraphMetric && !Metric.IsGpuBadgesMetric;
     public bool SupportsTextContent => IsMetricLayer || IsStaticTextLayer;
 
@@ -170,6 +184,7 @@ public sealed class OverlayLayerViewModel : ObservableObject
 
         if (Metric != null)
         {
+            _clockUnit = Metric.DefaultClockUnit;
             Metric.PropertyChanged += (_, args) =>
             {
                 if (args.PropertyName is nameof(MetricItem.ShortLabel) or nameof(MetricItem.Title))
@@ -180,6 +195,10 @@ public sealed class OverlayLayerViewModel : ObservableObject
                 else if (args.PropertyName == nameof(MetricItem.IsVisibleOnOverlay))
                 {
                     OnPropertyChanged(nameof(IsVisibleOnOverlay));
+                }
+                else if (args.PropertyName is nameof(MetricItem.FormattedValue) or nameof(MetricItem.RawClockMhz))
+                {
+                    OnPropertyChanged(nameof(DisplayValue));
                 }
             };
         }
@@ -331,6 +350,32 @@ public sealed class OverlayLayerViewModel : ObservableObject
                 NotifyDisplayModeProperties();
                 _owner.NotifyLayerEdited();
             }
+        }
+    }
+
+    public ClockDisplayUnit ClockUnit
+    {
+        get => _clockUnit;
+        set
+        {
+            if (SetProperty(ref _clockUnit, value))
+            {
+                OnPropertyChanged(nameof(DisplayValue));
+                _owner.NotifyLayerEdited();
+            }
+        }
+    }
+
+    public string DisplayValue
+    {
+        get
+        {
+            if (Metric == null) return string.Empty;
+            if (Metric.IsClockMetric)
+                return Metric.RawClockMhz.HasValue
+                    ? MetricItem.FormatClock(Metric.RawClockMhz, _clockUnit)
+                    : Metric.FormattedValue;
+            return Metric.FormattedValue;
         }
     }
 
@@ -736,6 +781,10 @@ public sealed class OverlayLayerViewModel : ObservableObject
         _useGlobalStyle = style.UseGlobalStyle;
         _customLabel = style.CustomLabel ?? string.Empty;
         _displayMode = style.DisplayMode;
+        if (style.ClockUnit.HasValue)
+            _clockUnit = style.ClockUnit.Value;
+        else if (Metric != null)
+            _clockUnit = Metric.DefaultClockUnit;
         _headerStyle = style.HeaderStyle;
         _customSymbolName = style.CustomSymbolName ?? string.Empty;
         _labelColorHex = NormalizeHex(style.LabelColorHex);
@@ -779,6 +828,8 @@ public sealed class OverlayLayerViewModel : ObservableObject
         OnPropertyChanged(nameof(DisplayLabel));
         OnPropertyChanged(nameof(LayerTitle));
         OnPropertyChanged(nameof(DisplayMode));
+        OnPropertyChanged(nameof(ClockUnit));
+        OnPropertyChanged(nameof(DisplayValue));
         OnPropertyChanged(nameof(HeaderStyle));
         OnPropertyChanged(nameof(IsTextHeader));
         OnPropertyChanged(nameof(IsIconHeader));
@@ -819,6 +870,7 @@ public sealed class OverlayLayerViewModel : ObservableObject
         UseGlobalStyle = _useGlobalStyle,
         CustomLabel = string.IsNullOrWhiteSpace(_customLabel) ? null : _customLabel.Trim(),
         DisplayMode = _displayMode,
+        ClockUnit = IsClockMetric ? _clockUnit : null,
         HeaderStyle = _headerStyle,
         CustomSymbolName = string.IsNullOrWhiteSpace(_customSymbolName) ? null : _customSymbolName,
         LabelColorHex = MetricItem.TryParseHex(_labelColorHex, out _) ? _labelColorHex : null,
@@ -844,6 +896,7 @@ public sealed class OverlayLayerViewModel : ObservableObject
         var copy = source.ExportStyleConfig();
         copy.CustomLabel = _customLabel; // Giữ nguyên tên riêng của từng lớp
         copy.DisplayMode = _displayMode; // Giữ nguyên chế độ hiển thị của từng lớp
+        copy.ClockUnit = IsClockMetric ? _clockUnit : null; // Giữ nguyên đơn vị MHz/GHz của lớp đích
         ApplyStyleConfig(copy);
     }
 

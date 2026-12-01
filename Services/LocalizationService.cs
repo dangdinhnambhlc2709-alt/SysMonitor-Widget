@@ -20,6 +20,7 @@ public sealed partial class LocalizationService : INotifyPropertyChanged
         RegisterWestLanguages();
         RegisterEastLanguages();
         RegisterV110Overrides();
+        RegisterV120Overrides();
     }
 
     public IReadOnlyList<LanguageOption> SupportedLanguages { get; } = new List<LanguageOption>
@@ -447,7 +448,7 @@ public sealed partial class LocalizationService : INotifyPropertyChanged
             ["PmDownloadFailed"] = "Lỗi khi tải PresentMon: {0}",
             ["PmExtractFailed"] = "Không thể giải nén PresentMon: {0}",
             ["PmStartFailed"] = "Không khởi chạy được tiến trình PresentMon.",
-            ["UpdateWinTitleFull"] = "Cập nhật phần mềm — SysMonitor Widget",
+            ["UpdateWinTitleFull"] = "Cập nhật phần mềm — SysMonitor",
             ["UpdateWinErrorTitle"] = "Cập nhật phần mềm — Lỗi",
             ["UpdatePreparingShort"] = "Đang chuẩn bị tải bản cài đặt...",
             ["UpdateLaunchFailedShort"] = "Không thể khởi chạy bộ cài đặt.",
@@ -832,7 +833,7 @@ public sealed partial class LocalizationService : INotifyPropertyChanged
             ["PmDownloadFailed"] = "Failed to download PresentMon: {0}",
             ["PmExtractFailed"] = "Failed to extract PresentMon: {0}",
             ["PmStartFailed"] = "Failed to launch PresentMon process.",
-            ["UpdateWinTitleFull"] = "Software Update — SysMonitor Widget",
+            ["UpdateWinTitleFull"] = "Software Update — SysMonitor",
             ["UpdateWinErrorTitle"] = "Software Update — Error",
             ["UpdatePreparingShort"] = "Preparing installer download...",
             ["UpdateLaunchFailedShort"] = "Unable to launch installer.",

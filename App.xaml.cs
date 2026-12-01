@@ -53,7 +53,7 @@ public partial class App : Application
                 LogCrash(ex);
         };
 
-        _singleInstanceMutex = new Mutex(true, "WinHardwareMonitor_SingleInstance_Mutex", out bool createdNew);
+        _singleInstanceMutex = new Mutex(true, "SysMonitor_SingleInstance_Mutex", out bool createdNew);
         if (!createdNew)
         {
             MessageBox.Show(
@@ -384,7 +384,7 @@ public partial class App : Application
         {
             string dir = System.IO.Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "SysMonitorWidget");
+                "SysMonitor");
             System.IO.Directory.CreateDirectory(dir);
             string logPath = System.IO.Path.Combine(dir, "error.log");
             System.IO.File.AppendAllText(logPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}]\n{ex}\n\n");

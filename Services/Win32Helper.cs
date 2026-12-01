@@ -254,8 +254,10 @@ public static class Win32Helper
         return true;
     }
 
-    private const string StartupTaskName = "WinHardwareMonitor_AutoStart";
-    private const string StartupRegValueName = "WinHardwareMonitor";
+    private const string StartupTaskName = "SysMonitor_AutoStart";
+    private const string StartupRegValueName = "SysMonitor";
+    private const string LegacyStartupTaskName = "WinHardwareMonitor_AutoStart";
+    private const string LegacyStartupRegValueName = "WinHardwareMonitor";
 
     public static bool SetWindowsStartup(bool enable, out string? errorMessage)
     {
@@ -271,11 +273,28 @@ public static class Win32Helper
         {
             using var runKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", writable: true);
             runKey?.DeleteValue(StartupRegValueName, throwOnMissingValue: false);
+            runKey?.DeleteValue(LegacyStartupRegValueName, throwOnMissingValue: false);
         }
         catch { }
 
         if (IsRunningAsAdministrator())
         {
+            try
+            {
+                // Xóa tác vụ tự khởi chạy cũ nếu tồn tại
+                using (var delLegacy = Process.Start(new ProcessStartInfo("schtasks.exe", $"/Delete /TN \"{LegacyStartupTaskName}\" /F")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardError = true,
+                    RedirectStandardOutput = true
+                }))
+                {
+                    delLegacy?.WaitForExit(2000);
+                }
+            }
+            catch { }
+
             try
             {
                 string args = enable

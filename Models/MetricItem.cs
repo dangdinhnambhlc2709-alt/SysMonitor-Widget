@@ -13,6 +13,7 @@ namespace WinHardwareMonitor.Models;
 public class MetricItem : ObservableObject
 {
     private string _formattedValue = "--";
+    private double? _rawClockMhz;
     private bool _isPlacedOnGrid;
     private bool _isVisibleOnOverlay = true;
 
@@ -33,6 +34,8 @@ public class MetricItem : ObservableObject
 
     public bool IsGraphMetric { get; init; }
     public bool IsGpuBadgesMetric { get; init; }
+    public bool IsClockMetric { get; init; }
+    public ClockDisplayUnit DefaultClockUnit { get; init; } = ClockDisplayUnit.MHz;
     public SymbolRegular DefaultSymbol { get; init; } = SymbolRegular.DeveloperBoard24;
 
     public string GroupTitle
@@ -69,6 +72,21 @@ public class MetricItem : ObservableObject
     {
         get => _formattedValue;
         set => SetProperty(ref _formattedValue, value);
+    }
+
+    public double? RawClockMhz
+    {
+        get => _rawClockMhz;
+        set => SetProperty(ref _rawClockMhz, value);
+    }
+
+    public static string FormatClock(double? mhz, ClockDisplayUnit unit)
+    {
+        if (!mhz.HasValue || double.IsNaN(mhz.Value) || double.IsInfinity(mhz.Value) || mhz.Value <= 0)
+            return "--";
+        return unit == ClockDisplayUnit.GHz
+            ? $"{mhz.Value / 1000.0:F2} GHz"
+            : $"{mhz.Value:F0} MHz";
     }
 
     public bool IsPlacedOnGrid

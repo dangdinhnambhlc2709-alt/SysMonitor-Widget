@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ============================================================================
-echo   DONG GOI BO CAI DAT SYSMONITOR WIDGET (TU DONG DONG BO PHIEN BAN .CSPROJ)
+echo   DONG GOI BO CAI DAT SYSMONITOR (TU DONG DONG BO PHIEN BAN .CSPROJ)
 echo ============================================================================
 
 REM 1. Tu dong doc so phien ban tu <Version> trong WinHardwareMonitor.csproj
@@ -54,7 +54,7 @@ if errorlevel 1 (
 echo.
 echo ============================================================================
 echo   HOAN TAT! Tep cai dat da duoc xuat tai:
-echo   %cd%\Release_Installer\SysMonitor-Widget-Setup-%APP_VERSION%.exe
+echo   %cd%\Release_Installer\SysMonitor-Setup-%APP_VERSION%.exe
 echo ============================================================================
 endlocal
 exit /b 0

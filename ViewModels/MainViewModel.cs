@@ -190,6 +190,7 @@ public sealed class MainViewModel : ObservableObject
     public IReadOnlyList<FontWeightOption> FontWeightOptions { get; }
     public IReadOnlyList<AlignmentOption> AlignmentOptions { get; }
     public IReadOnlyList<DisplayModeOption> DisplayModeOptions { get; }
+    public IReadOnlyList<ClockUnitOption> ClockUnitOptions { get; }
     public IReadOnlyList<int> GridSnapOptions { get; } = new[] { 4, 8, 12, 16 };
 
     public bool IsAdministrator { get; }
@@ -1161,6 +1162,8 @@ public sealed class MainViewModel : ObservableObject
     public ICommand ApplyPresetPillCommand { get; }
     public ICommand ApplyPresetClassicCommand { get; }
     public ICommand ApplyPresetCardsCommand { get; }
+    public ICommand SaveLayoutPresetCommand { get; }
+    public ICommand LoadLayoutPresetCommand { get; }
     public ICommand ApplySelectedLayerStyleToAllCommand { get; }
     public ICommand ResetSelectedLayerLabelCommand { get; }
     public ICommand ClearSelectedLayerLabelColorCommand { get; }
@@ -1236,6 +1239,12 @@ public sealed class MainViewModel : ObservableObject
             new(LayerDisplayMode.LabelOnly, "DisplayModeLabelOnly")
         };
 
+        ClockUnitOptions = new List<ClockUnitOption>
+        {
+            new(ClockDisplayUnit.MHz, "MHz"),
+            new(ClockDisplayUnit.GHz, "GHz")
+        };
+
         ColorPresets = new List<ColorPreset>
         {
             MakePreset("ColorWhite", "#FFFFFF"),
@@ -1301,7 +1310,7 @@ public sealed class MainViewModel : ObservableObject
         ClearAllLayersCommand = new RelayCommand(() =>
         {
             OverlayLayers.Clear();
-            foreach (var m in AllMetrics) m.IsPlacedOnGrid = false;
+            SyncMetricPlacedFlags();
             SelectedLayer = null;
             ScheduleConfigSave();
         });
@@ -1309,6 +1318,8 @@ public sealed class MainViewModel : ObservableObject
         ApplyPresetPillCommand = new RelayCommand(ApplyPresetPill);
         ApplyPresetClassicCommand = new RelayCommand(ApplyPresetClassic);
         ApplyPresetCardsCommand = new RelayCommand(ApplyPresetCards);
+        SaveLayoutPresetCommand = new RelayCommand(SaveLayoutPresetDialog);
+        LoadLayoutPresetCommand = new RelayCommand(LoadLayoutPresetDialog);
 
         ApplySelectedLayerStyleToAllCommand = new RelayCommand(() =>
         {
@@ -1714,7 +1725,7 @@ public sealed class MainViewModel : ObservableObject
                 OverlayLayers.Add(l);
             }
 
-            void AddRowVal(string metricId, double x, double y, string colorHex)
+            void AddRowVal(string metricId, double x, double y, string colorHex, ClockDisplayUnit? clockUnit = null)
             {
                 if (!_metricsById.TryGetValue(metricId, out var m)) return;
                 var l = new OverlayLayerViewModel(this, OverlayLayerKind.Metric, m, x, y, 0, 22, z++);
@@ -1722,40 +1733,61 @@ public sealed class MainViewModel : ObservableObject
                 {
                     UseGlobalStyle = true,
                     DisplayMode = LayerDisplayMode.ValueOnly,
+                    ClockUnit = clockUnit,
                     ValueColorHex = colorHex
                 });
                 OverlayLayers.Add(l);
             }
 
-            // Hàng 1: GPU
-            AddRowLabel("GPU", "#4ADE80", 16);
-            AddRowVal("gpu_0_temp", 72, 16, "#FB923C");
-            AddRowVal("gpu_0_load", 128, 16, "#FB923C");
-            AddRowVal("gpu_0_power", 176, 16, "#FB923C");
+            bool hasHybridIgpu = _metricsById.ContainsKey("gpu_1_clock");
+            double rowY = 16;
 
-            // Hàng 2: VRAM
-            AddRowLabel("VRAM", "#4ADE80", 40);
-            AddRowVal("gpu_0_vram", 72, 40, "#FACC15");
+            // Hàng 1: dGPU / GPU chính (kèm Core Clock MHz)
+            AddRowLabel(hasHybridIgpu ? "dGPU" : "GPU", "#4ADE80", rowY);
+            AddRowVal("gpu_0_temp", 72, rowY, "#FB923C");
+            AddRowVal("gpu_0_load", 124, rowY, "#FB923C");
+            AddRowVal("gpu_0_clock", 172, rowY, "#4ADE80", ClockDisplayUnit.MHz);
+            AddRowVal("gpu_0_power", 252, rowY, "#FB923C");
+            rowY += 24;
 
-            // Hàng 3: CPU
-            AddRowLabel("CPU", "#60CDFF", 64);
-            AddRowVal("cpu_temp", 72, 64, "#FB923C");
-            AddRowVal("cpu_load", 128, 64, "#FB923C");
-            AddRowVal("cpu_power", 176, 64, "#FB923C");
+            // Hàng 2: VRAM + Memory Clock
+            AddRowLabel("VRAM", "#4ADE80", rowY);
+            AddRowVal("gpu_0_vram", 72, rowY, "#FACC15");
+            AddRowVal("gpu_0_mem_clock", 172, rowY, "#CBD5E1", ClockDisplayUnit.MHz);
+            rowY += 24;
 
-            // Hàng 4: RAM
-            AddRowLabel("RAM", "#C084FC", 88);
-            AddRowVal("ram_usage", 72, 88, "#FACC15");
+            // Hàng 3 (trên máy Hybrid 2 GPU): iGPU + iGPU Clock (MHz)
+            if (hasHybridIgpu)
+            {
+                AddRowLabel("iGPU", "#38BDF8", rowY);
+                AddRowVal("gpu_1_load", 72, rowY, "#38BDF8");
+                AddRowVal("gpu_1_clock", 124, rowY, "#38BDF8", ClockDisplayUnit.MHz);
+                rowY += 24;
+            }
 
-            // Hàng 5: FPS
-            AddRowLabel("FPS", "#F87171", 112);
-            AddRowVal("fps_base", 72, 112, "#FFFFFF");
-            AddRowVal("fps_1low", 144, 112, "#CBD5E1");
+            // Hàng CPU (kèm Clock GHz)
+            AddRowLabel("CPU", "#60CDFF", rowY);
+            AddRowVal("cpu_temp", 72, rowY, "#FB923C");
+            AddRowVal("cpu_load", 124, rowY, "#FB923C");
+            AddRowVal("cpu_clock", 172, rowY, "#60CDFF", ClockDisplayUnit.GHz);
+            AddRowVal("cpu_power", 252, rowY, "#FB923C");
+            rowY += 24;
 
-            // Hàng 6: Đồ thị FPS mỏng gọn bên dưới
+            // Hàng RAM
+            AddRowLabel("RAM", "#C084FC", rowY);
+            AddRowVal("ram_usage", 72, rowY, "#FACC15");
+            rowY += 24;
+
+            // Hàng FPS
+            AddRowLabel("FPS", "#F87171", rowY);
+            AddRowVal("fps_base", 72, rowY, "#FFFFFF");
+            AddRowVal("fps_1low", 144, rowY, "#CBD5E1");
+            rowY += 28;
+
+            // Hàng Đồ thị FPS mỏng gọn bên dưới
             if (_metricsById.TryGetValue("fps_graph", out var graph))
             {
-                var gLayer = new OverlayLayerViewModel(this, OverlayLayerKind.Metric, graph, 16, 140, 224, 56, z++);
+                var gLayer = new OverlayLayerViewModel(this, OverlayLayerKind.Metric, graph, 16, rowY, 260, 56, z++);
                 gLayer.ApplyStyleConfig(new CellStyleConfig
                 {
                     UseGlobalStyle = true,
@@ -1838,11 +1870,167 @@ public sealed class MainViewModel : ObservableObject
         SaveConfigNow();
     }
 
+    private void SaveLayoutPresetDialog()
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(_configService.PresetsDirectory);
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = LocalizationService.Instance["DlgSavePresetTitle"],
+                Filter = LocalizationService.Instance["DlgPresetFilter"],
+                InitialDirectory = _configService.PresetsDirectory,
+                FileName = "SysMonitor-Layout.json",
+                DefaultExt = ".json"
+            };
+
+            if (dlg.ShowDialog() != true)
+                return;
+
+            var snap = BuildConfigSnapshot();
+            var preset = new OverlayLayoutPreset
+            {
+                PresetName = System.IO.Path.GetFileNameWithoutExtension(dlg.FileName),
+                CellPaddingH = snap.CellPaddingH,
+                CellPaddingV = snap.CellPaddingV,
+                GlobalLabelValueGap = snap.GlobalLabelValueGap,
+                GlobalContentAlignment = snap.GlobalContentAlignment,
+                FontFamilyName = snap.FontFamilyName,
+                FontSize = snap.FontSize,
+                FontWeightName = snap.FontWeightName,
+                TextColorHex = snap.TextColorHex,
+                LabelColorHex = snap.LabelColorHex,
+                DefaultCellBgColorHex = snap.DefaultCellBgColorHex,
+                DefaultCellBgOpacity = snap.DefaultCellBgOpacity,
+                DefaultCellBorderEnabled = snap.DefaultCellBorderEnabled,
+                DefaultCellBorderColorHex = snap.DefaultCellBorderColorHex,
+                DefaultCellBorderOpacity = snap.DefaultCellBorderOpacity,
+                DefaultCellBorderThickness = snap.DefaultCellBorderThickness,
+                DefaultCellCornerRadius = snap.DefaultCellCornerRadius,
+                ShowOuterFrame = snap.ShowOuterFrame,
+                OuterFrameBgColorHex = snap.OuterFrameBgColorHex,
+                OuterFrameBgOpacity = snap.OuterFrameBgOpacity,
+                OuterFrameBorderEnabled = snap.OuterFrameBorderEnabled,
+                OuterFrameBorderColorHex = snap.OuterFrameBorderColorHex,
+                OuterFrameBorderOpacity = snap.OuterFrameBorderOpacity,
+                OuterFrameBorderThickness = snap.OuterFrameBorderThickness,
+                OuterFrameCornerRadius = snap.OuterFrameCornerRadius,
+                OuterFramePadding = snap.OuterFramePadding,
+                OverlayLayers = snap.OverlayLayers
+            };
+
+            _configService.SaveLayoutPreset(dlg.FileName, preset);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show(
+                ex.Message,
+                LocalizationService.Instance["MsgErrorTitle"],
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Error);
+        }
+    }
+
+    private void LoadLayoutPresetDialog()
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(_configService.PresetsDirectory);
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = LocalizationService.Instance["DlgLoadPresetTitle"],
+                Filter = LocalizationService.Instance["DlgPresetFilter"],
+                InitialDirectory = _configService.PresetsDirectory
+            };
+
+            if (dlg.ShowDialog() != true)
+                return;
+
+            if (!_configService.TryLoadLayoutPreset(dlg.FileName, out var preset) || preset == null)
+                return;
+
+            _isRestoring = true;
+            try
+            {
+                CellPaddingH = preset.CellPaddingH;
+                CellPaddingV = preset.CellPaddingV;
+                GlobalLabelValueGap = preset.GlobalLabelValueGap;
+                GlobalContentAlignment = preset.GlobalContentAlignment;
+
+                var ff = InstalledFontFamilies.FirstOrDefault(f =>
+                             f.Source.Equals(preset.FontFamilyName, StringComparison.OrdinalIgnoreCase));
+                if (ff != null) SelectedFontFamily = ff;
+                FontSize = preset.FontSize;
+                var fw = FontWeightOptions.FirstOrDefault(w =>
+                             w.Key.Equals(preset.FontWeightName, StringComparison.OrdinalIgnoreCase));
+                if (fw != null) SelectedFontWeightOption = fw;
+
+                TextColorHex = preset.TextColorHex;
+                LabelColorHex = preset.LabelColorHex;
+                DefaultCellBgColorHex = preset.DefaultCellBgColorHex;
+                DefaultCellBgOpacity = preset.DefaultCellBgOpacity;
+                DefaultCellBorderEnabled = preset.DefaultCellBorderEnabled;
+                DefaultCellBorderColorHex = preset.DefaultCellBorderColorHex;
+                DefaultCellBorderOpacity = preset.DefaultCellBorderOpacity;
+                DefaultCellBorderThickness = preset.DefaultCellBorderThickness;
+                DefaultCellCornerRadius = preset.DefaultCellCornerRadius;
+                ShowOuterFrame = preset.ShowOuterFrame;
+                OuterFrameBgColorHex = preset.OuterFrameBgColorHex;
+                OuterFrameBgOpacity = preset.OuterFrameBgOpacity;
+                OuterFrameBorderEnabled = preset.OuterFrameBorderEnabled;
+                OuterFrameBorderColorHex = preset.OuterFrameBorderColorHex;
+                OuterFrameBorderOpacity = preset.OuterFrameBorderOpacity;
+                OuterFrameBorderThickness = preset.OuterFrameBorderThickness;
+                OuterFrameCornerRadius = preset.OuterFrameCornerRadius;
+                OuterFramePadding = preset.OuterFramePadding;
+
+                OverlayLayers.Clear();
+                if (preset.OverlayLayers != null)
+                {
+                    foreach (var lc in preset.OverlayLayers)
+                    {
+                        MetricItem? metric = null;
+                        if (lc.Kind == OverlayLayerKind.Metric)
+                        {
+                            if (string.IsNullOrWhiteSpace(lc.MetricId) || !_metricsById.TryGetValue(lc.MetricId, out metric))
+                                continue;
+                        }
+
+                        var layer = new OverlayLayerViewModel(this, lc.Kind, metric, lc.X, lc.Y, lc.Width, lc.Height, lc.ZIndex, lc.LayerId);
+                        if (lc.Style != null) layer.ApplyStyleConfig(lc.Style);
+                        OverlayLayers.Add(layer);
+                    }
+                }
+
+                SyncMetricPlacedFlags();
+                SelectedLayer = OverlayLayers.FirstOrDefault();
+            }
+            finally
+            {
+                _isRestoring = false;
+            }
+
+            RebuildOuterFrameVisuals();
+            RefreshAllLayerVisuals();
+            SaveConfigNow();
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show(
+                ex.Message,
+                LocalizationService.Instance["MsgErrorTitle"],
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Error);
+        }
+    }
+
     private void SyncMetricPlacedFlags()
     {
         var placed = new HashSet<string>(OverlayLayers.Where(l => l.IsMetricLayer).Select(l => l.MetricId), StringComparer.OrdinalIgnoreCase);
         foreach (var m in AllMetrics)
             m.IsPlacedOnGrid = placed.Contains(m.Id);
+
+        _hardwareService.SetActiveMetricIds(placed);
     }
 
     // --- Live Language Refresh ---
@@ -1929,9 +2117,15 @@ public sealed class MainViewModel : ObservableObject
         FpsGraphHistory = Array.Empty<FpsGraphPoint>();
     }
 
-    public void ApplySensorSnapshot(IReadOnlyDictionary<string, string> snapshot)
+    public void ApplySensorSnapshot(HardwareSensorSnapshot snapshot)
     {
-        foreach (var kv in snapshot)
+        foreach (var kv in snapshot.RawClocksMhz)
+        {
+            if (_metricsById.TryGetValue(kv.Key, out var item))
+                item.RawClockMhz = kv.Value;
+        }
+
+        foreach (var kv in snapshot.Values)
         {
             if (_metricsById.TryGetValue(kv.Key, out var item))
                 item.FormattedValue = kv.Value;

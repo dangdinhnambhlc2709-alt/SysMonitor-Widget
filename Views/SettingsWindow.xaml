@@ -208,6 +208,10 @@
                                         Command="{Binding ApplyPresetClassicCommand}" Style="{StaticResource ToolbarButtonStyle}" />
                                 <Button Content="{Binding [PresetCards], Source={x:Static services:LocalizationService.Instance}}"
                                         Command="{Binding ApplyPresetCardsCommand}" Style="{StaticResource ToolbarButtonStyle}" />
+                                <Button Content="{Binding [BtnSavePreset], Source={x:Static services:LocalizationService.Instance}}"
+                                        Command="{Binding SaveLayoutPresetCommand}" Style="{StaticResource ToolbarButtonStyle}" />
+                                <Button Content="{Binding [BtnLoadPreset], Source={x:Static services:LocalizationService.Instance}}"
+                                        Command="{Binding LoadLayoutPresetCommand}" Style="{StaticResource ToolbarButtonStyle}" />
 
                                 <Border Width="1" Height="18" Background="#2CFFFFFF" Margin="4,0,9,0" VerticalAlignment="Center" />
 
@@ -422,7 +426,7 @@
                                                                                            VerticalAlignment="Center"
                                                                                            Visibility="{Binding ShowTextLabelPart, Converter={StaticResource BoolToVis}}" />
                                                                             </StackPanel>
-                                                                            <TextBlock Text="{Binding Metric.FormattedValue}"
+                                                                            <TextBlock Text="{Binding DisplayValue}"
                                                                                        FontFamily="{Binding DataContext.SelectedFontFamily, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                                        FontSize="{Binding EffectiveFontSize}"
                                                                                        FontWeight="{Binding DataContext.WidgetValueFontWeight, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -446,7 +450,7 @@
                                                                                            VerticalAlignment="Center"
                                                                                            Visibility="{Binding ShowTextLabelPart, Converter={StaticResource BoolToVis}}" />
                                                                             </StackPanel>
-                                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Metric.FormattedValue}"
+                                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding DisplayValue}"
                                                                                        FontFamily="{Binding DataContext.SelectedFontFamily, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                                        FontSize="{Binding EffectiveFontSize}"
                                                                                        FontWeight="{Binding DataContext.WidgetValueFontWeight, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -470,7 +474,7 @@
                                                                                            VerticalAlignment="Center"
                                                                                            Visibility="{Binding ShowTextLabelPart, Converter={StaticResource BoolToVis}}" />
                                                                             </StackPanel>
-                                                                            <TextBlock Text="{Binding Metric.FormattedValue}"
+                                                                            <TextBlock Text="{Binding DisplayValue}"
                                                                                        FontFamily="{Binding DataContext.SelectedFontFamily, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                                        FontSize="{Binding EffectiveFontSize}"
                                                                                        FontWeight="{Binding DataContext.WidgetValueFontWeight, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -483,7 +487,7 @@
                                                                     <!-- 3. Lớp Đồ thị FPS -->
                                                                     <StackPanel MinWidth="140" Visibility="{Binding IsGraphMetric, Converter={StaticResource BoolToVis}}">
                                                                         <DockPanel Margin="0,0,0,3" Visibility="{Binding ShowHeaderPart, Converter={StaticResource BoolToVis}}">
-                                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Metric.FormattedValue}"
+                                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding DisplayValue}"
                                                                                        FontFamily="{Binding DataContext.SelectedFontFamily, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                                        FontSize="{Binding EffectiveLabelFontSize}"
                                                                                        FontWeight="{Binding DataContext.WidgetValueFontWeight, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -665,6 +669,13 @@
                                                             <TextBlock Text="{Binding [DisplayModeLabel], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" Foreground="#C8FFFFFF" Margin="0,0,0,3" />
                                                             <ComboBox ItemsSource="{Binding DisplayModeOptions}" SelectedValuePath="Mode" DisplayMemberPath="DisplayName"
                                                                       SelectedValue="{Binding SelectedLayer.DisplayMode, Mode=TwoWay}" Margin="0,0,0,6" />
+
+                                                            <!-- Đơn vị hiển thị xung nhịp (MHz / GHz) riêng cho iGPU Clock, dGPU Clock & CPU Clock -->
+                                                            <StackPanel Visibility="{Binding SelectedLayer.IsClockMetric, Converter={StaticResource BoolToVis}}" Margin="0,0,0,6">
+                                                                <TextBlock Text="{Binding [ClockUnitLabel], Source={x:Static services:LocalizationService.Instance}}" FontSize="11" Foreground="#8AE0FF" Margin="0,0,0,3" />
+                                                                <ComboBox ItemsSource="{Binding ClockUnitOptions}" SelectedValuePath="Unit" DisplayMemberPath="DisplayName"
+                                                                          SelectedValue="{Binding SelectedLayer.ClockUnit, Mode=TwoWay}" />
+                                                            </StackPanel>
 
                                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                                                 <RadioButton Content="{Binding [HeaderStyleText], Source={x:Static services:LocalizationService.Instance}}" GroupName="LayerHeaderGroup" IsChecked="{Binding SelectedLayer.IsTextHeader, Mode=TwoWay}" Foreground="White" Margin="0,0,14,0" FontSize="11.5" />

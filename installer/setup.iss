@@ -1,17 +1,17 @@
 ; =============================================================================
-; Inno Setup Script — SysMonitor Widget (WinHardwareMonitor)
+; Inno Setup Script — SysMonitor
 ; Phiên bản tự động truyền từ WinHardwareMonitor.csproj qua /DMyAppVersion=x.y.z
 ; =============================================================================
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.1.0"
+  #define MyAppVersion "1.2.0"
 #endif
 
-#define MyAppName "SysMonitor Widget"
-#define MyAppDisplayName "Theo dõi phần cứng Windows 11"
+#define MyAppName "SysMonitor"
+#define MyAppDisplayName "SysMonitor"
 #define MyAppPublisher "dangdinhnambhlc2709-alt"
 #define MyAppURL "https://github.com/dangdinhnambhlc2709-alt/SysMonitor-Widget"
-#define MyAppExeName "WinHardwareMonitor.exe"
+#define MyAppExeName "SysMonitor.exe"
 
 [Setup]
 AppId={{8F5E3B1D-4A2C-4E7A-9B3C-6F1D2E8A4C90}}
@@ -29,7 +29,7 @@ PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\Release_Installer
-OutputBaseFilename=SysMonitor-Widget-Setup-{#MyAppVersion}
+OutputBaseFilename=SysMonitor-Setup-{#MyAppVersion}
 SetupIconFile=..\Assets\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/ultra64

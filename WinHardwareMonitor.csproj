@@ -10,11 +10,12 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <AssemblyName>WinHardwareMonitor</AssemblyName>
+    <AssemblyName>SysMonitor</AssemblyName>
     <RootNamespace>WinHardwareMonitor</RootNamespace>
-    <Authors>WinHardwareMonitor</Authors>
-    <Product>SysMonitor Widget</Product>
-    <Version>1.1.0</Version>
+    <Authors>SysMonitor</Authors>
+    <Product>SysMonitor</Product>
+    <Title>SysMonitor</Title>
+    <Version>1.2.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

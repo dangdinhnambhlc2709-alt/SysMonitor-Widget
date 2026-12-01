@@ -198,7 +198,7 @@ public sealed class UpdateService
                 ReleaseNotes = string.IsNullOrWhiteSpace(body)
                     ? LocalizationService.Instance["UpdateNoNotes"]
                     : body.Trim(),
-                AssetName = bestAssetName ?? $"SysMonitor-Widget-Setup-{remoteVersionString}.exe",
+                AssetName = bestAssetName ?? $"SysMonitor-Setup-{remoteVersionString}.exe",
                 DownloadUrl = bestUrl,
                 AssetSizeBytes = bestSize,
                 HtmlUrl = htmlUrl
@@ -246,7 +246,7 @@ public sealed class UpdateService
         IProgress<UpdateDownloadProgress>? progress,
         CancellationToken ct = default)
     {
-        string safeFileName = $"SysMonitor-Widget-Setup-{release.VersionString}.exe";
+        string safeFileName = $"SysMonitor-Setup-{release.VersionString}.exe";
         string tempPath = Path.Combine(Path.GetTempPath(), safeFileName);
         string partialPath = tempPath + ".download";
 
@@ -338,7 +338,7 @@ public sealed class UpdateService
     private HttpClient CreateHttpClient(TimeSpan timeout)
     {
         var client = new HttpClient { Timeout = timeout };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd($"SysMonitor-Widget/{CurrentVersionString}");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd($"SysMonitor/{CurrentVersionString}");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return client;
     }

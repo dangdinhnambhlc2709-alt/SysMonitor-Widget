@@ -29,7 +29,9 @@ public readonly record struct GpuRuntimeActivity(
     GpuVendor Vendor,
     bool IsDiscrete,
     double LoadPercent,
-    double VramUsedMb);
+    double VramUsedMb,
+    double? CoreClockMhz = null,
+    double? MemoryClockMhz = null);
 
 public sealed class DetectedGpuInfo : ObservableObject
 {

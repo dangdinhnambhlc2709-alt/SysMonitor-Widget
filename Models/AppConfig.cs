@@ -49,11 +49,18 @@ public enum LayerDisplayMode
     LabelOnly = 2
 }
 
+public enum ClockDisplayUnit
+{
+    MHz = 0,
+    GHz = 1
+}
+
 public sealed class CellStyleConfig
 {
     public bool UseGlobalStyle { get; set; } = true;
     public string? CustomLabel { get; set; }
     public LayerDisplayMode DisplayMode { get; set; } = LayerDisplayMode.LabelAndValue;
+    public ClockDisplayUnit? ClockUnit { get; set; }
     public MetricHeaderStyle HeaderStyle { get; set; } = MetricHeaderStyle.Text;
     public string? CustomSymbolName { get; set; }
     public string? LabelColorHex { get; set; }
@@ -85,6 +92,38 @@ public sealed class OverlayLayerConfig
     public double Height { get; set; }  // 0 = tự co theo nội dung
     public int ZIndex { get; set; }
     public CellStyleConfig? Style { get; set; }
+}
+
+public sealed class OverlayLayoutPreset
+{
+    public int FormatVersion { get; set; } = 1;
+    public string PresetName { get; set; } = "SysMonitor Preset";
+    public double CellPaddingH { get; set; } = 8;
+    public double CellPaddingV { get; set; } = 4;
+    public double GlobalLabelValueGap { get; set; } = 8;
+    public CellContentAlignment GlobalContentAlignment { get; set; } = CellContentAlignment.InlineWithGap;
+    public string FontFamilyName { get; set; } = "Segoe UI";
+    public double FontSize { get; set; } = 13;
+    public string FontWeightName { get; set; } = "SemiBold";
+    public string TextColorHex { get; set; } = "#FFFFFF";
+    public string LabelColorHex { get; set; } = "#60CDFF";
+    public string DefaultCellBgColorHex { get; set; } = "#0A0C10";
+    public double DefaultCellBgOpacity { get; set; } = 78;
+    public bool DefaultCellBorderEnabled { get; set; } = true;
+    public string DefaultCellBorderColorHex { get; set; } = "#FFFFFF";
+    public double DefaultCellBorderOpacity { get; set; } = 22;
+    public double DefaultCellBorderThickness { get; set; } = 1.0;
+    public double DefaultCellCornerRadius { get; set; } = 0;
+    public bool ShowOuterFrame { get; set; } = false;
+    public string OuterFrameBgColorHex { get; set; } = "#080A0E";
+    public double OuterFrameBgOpacity { get; set; } = 80;
+    public bool OuterFrameBorderEnabled { get; set; } = true;
+    public string OuterFrameBorderColorHex { get; set; } = "#FFFFFF";
+    public double OuterFrameBorderOpacity { get; set; } = 25;
+    public double OuterFrameBorderThickness { get; set; } = 1.0;
+    public double OuterFrameCornerRadius { get; set; } = 6;
+    public double OuterFramePadding { get; set; } = 6;
+    public List<OverlayLayerConfig> OverlayLayers { get; set; } = new();
 }
 
 /// <summary>

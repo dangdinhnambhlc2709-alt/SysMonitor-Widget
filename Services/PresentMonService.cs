@@ -58,7 +58,7 @@ public sealed class PresentMonService : IDisposable
     {
         "explorer", "dwm", "searchhost", "searchapp", "shellexperiencehost",
         "startmenuexperiencehost", "applicationframehost", "systemsettings",
-        "textinputhost", "lockapp", "taskmgr", "winhardwaremonitor", "presentmon",
+        "textinputhost", "lockapp", "taskmgr", "sysmonitor", "winhardwaremonitor", "presentmon",
         "conhost", "windowsterminal", "powershell", "pwsh", "cmd",
         "notepad", "mspaint", "snippingtool", "screenclippinghost", "msiexec",
         "svchost", "runtimebroker", "widgets", "widgetservice", "gamebar",

@@ -93,7 +93,7 @@
                                                        VerticalAlignment="Center"
                                                        Visibility="{Binding ShowTextLabelPart, Converter={StaticResource BoolToVis}}" />
                                         </StackPanel>
-                                        <TextBlock Text="{Binding Metric.FormattedValue}"
+                                        <TextBlock Text="{Binding DisplayValue}"
                                                    FontFamily="{Binding DataContext.SelectedFontFamily, RelativeSource={RelativeSource AncestorType=Window}}"
                                                    FontSize="{Binding EffectiveFontSize}"
                                                    FontWeight="{Binding DataContext.WidgetValueFontWeight, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -123,7 +123,7 @@
                                                        Visibility="{Binding ShowTextLabelPart, Converter={StaticResource BoolToVis}}" />
                                         </StackPanel>
                                         <TextBlock DockPanel.Dock="Right"
-                                                   Text="{Binding Metric.FormattedValue}"
+                                                   Text="{Binding DisplayValue}"
                                                    FontFamily="{Binding DataContext.SelectedFontFamily, RelativeSource={RelativeSource AncestorType=Window}}"
                                                    FontSize="{Binding EffectiveFontSize}"
                                                    FontWeight="{Binding DataContext.WidgetValueFontWeight, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -152,7 +152,7 @@
                                                        VerticalAlignment="Center"
                                                        Visibility="{Binding ShowTextLabelPart, Converter={StaticResource BoolToVis}}" />
                                         </StackPanel>
-                                        <TextBlock Text="{Binding Metric.FormattedValue}"
+                                        <TextBlock Text="{Binding DisplayValue}"
                                                    FontFamily="{Binding DataContext.SelectedFontFamily, RelativeSource={RelativeSource AncestorType=Window}}"
                                                    FontSize="{Binding EffectiveFontSize}"
                                                    FontWeight="{Binding DataContext.WidgetValueFontWeight, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -167,7 +167,7 @@
                                             Visibility="{Binding IsGraphMetric, Converter={StaticResource BoolToVis}}">
                                     <DockPanel Margin="0,0,0,3" Visibility="{Binding ShowHeaderPart, Converter={StaticResource BoolToVis}}">
                                         <TextBlock DockPanel.Dock="Right"
-                                                   Text="{Binding Metric.FormattedValue}"
+                                                   Text="{Binding DisplayValue}"
                                                    FontFamily="{Binding DataContext.SelectedFontFamily, RelativeSource={RelativeSource AncestorType=Window}}"
                                                    FontSize="{Binding EffectiveLabelFontSize}"
                                                    FontWeight="{Binding DataContext.WidgetValueFontWeight, RelativeSource={RelativeSource AncestorType=Window}}"

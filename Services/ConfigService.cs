@@ -17,20 +17,29 @@ public sealed class ConfigService : IDisposable
     };
 
     private readonly string _configDirectory;
+    private readonly string _presetsDirectory;
     private readonly string _configPath;
+    private readonly string _previousWidgetConfigPath;
     private readonly string _legacyConfigPath;
     private readonly object _lock = new();
     private Timer? _debounceTimer;
     private Func<AppConfig>? _pendingSnapshot;
 
     public string ConfigPath => _configPath;
+    public string PresetsDirectory => _presetsDirectory;
 
     public ConfigService()
     {
         _configDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            "SysMonitorWidget");
+            "SysMonitor");
+        _presetsDirectory = Path.Combine(_configDirectory, "presets");
         _configPath = Path.Combine(_configDirectory, "config.json");
+
+        _previousWidgetConfigPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "SysMonitorWidget",
+            "config.json");
 
         _legacyConfigPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -46,6 +55,13 @@ public sealed class ConfigService : IDisposable
             return loaded!;
         }
 
+        if (TryDeserializeConfig(_previousWidgetConfigPath, out var previousWidget))
+        {
+            MigrateAndNormalize(previousWidget!);
+            WriteConfigFile(previousWidget!);
+            return previousWidget!;
+        }
+
         if (TryDeserializeConfig(_legacyConfigPath, out var legacy))
         {
             legacy!.ConfigVersion = 1;
@@ -57,6 +73,34 @@ public sealed class ConfigService : IDisposable
         var fallback = new AppConfig();
         MigrateAndNormalize(fallback);
         return fallback;
+    }
+
+    public void SaveLayoutPreset(string filePath, OverlayLayoutPreset preset)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(filePath) ?? _presetsDirectory);
+        string tempPath = filePath + ".tmp";
+        string json = JsonSerializer.Serialize(preset, JsonOptions);
+        File.WriteAllText(tempPath, json);
+        File.Move(tempPath, filePath, overwrite: true);
+    }
+
+    public bool TryLoadLayoutPreset(string filePath, out OverlayLayoutPreset? preset)
+    {
+        preset = null;
+        try
+        {
+            if (!File.Exists(filePath))
+                return false;
+            string json = File.ReadAllText(filePath);
+            if (string.IsNullOrWhiteSpace(json))
+                return false;
+            preset = JsonSerializer.Deserialize<OverlayLayoutPreset>(json, JsonOptions);
+            return preset != null;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static bool TryDeserializeConfig(string path, out AppConfig? config)

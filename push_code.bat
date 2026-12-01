@@ -5,7 +5,7 @@ chcp 65001 >nul
 cd /d "%~dp0"
 
 echo ============================================================================
-echo   TU DONG DAY MA NGUON SYSMONITOR WIDGET LEN GITHUB (GIU NGUYEN README.md)
+echo   TU DONG DAY MA NGUON SYSMONITOR LEN GITHUB (GIU NGUYEN README.md)
 echo ============================================================================
 echo.
 
@@ -53,7 +53,7 @@ echo.
 
 set "COMMIT_MSG="
 set /p "COMMIT_MSG=Nhap ghi chu commit ngan gon (bo trong se dung mac dinh): "
-if "!COMMIT_MSG!"=="" set "COMMIT_MSG=Update SysMonitor Widget source code"
+if "!COMMIT_MSG!"=="" set "COMMIT_MSG=Update SysMonitor source code"
 
 REM 4. Them ma nguon sach va chac chan README.md khong nam trong commit
 echo.
